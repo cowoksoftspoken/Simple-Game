@@ -1,0 +1,15 @@
+[project]
+name = "TICTACTOE"
+version = "0.1.0"
+edition = "2025"
+zyra = ">=1.0.2"
+description = "-"
+authors = "-"
+
+[dependencies]
+# Add dependencies here
+# not supported yet
+
+[build]
+main = "main.zr"
+output = "./bin"

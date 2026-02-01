@@ -1,0 +1,559 @@
+import std::io;
+import std::string;
+import std::core;
+import std::math;
+import std::time;
+
+func new_board() -> [int; 9] {
+    return [0, 0, 0, 0, 0, 0, 0, 0, 0];
+}
+
+func clone_board(cb_board: [int; 9]) -> [int; 9] {
+    return [
+        cb_board[0], cb_board[1], cb_board[2],
+        cb_board[3], cb_board[4], cb_board[5],
+        cb_board[6], cb_board[7], cb_board[8]
+    ];
+}
+
+func cell_display(cd_board: [int; 9], cd_index: int, cd_player_symbol: string, cd_ai_symbol: string) -> string {
+    let cd_value = cd_board[cd_index];
+    if cd_value == 1 {
+        return cd_player_symbol;
+    } else if cd_value == 2 {
+        return cd_ai_symbol;
+    } else {
+        let cd_pos = cd_index + 1;
+        return "" + cd_pos;
+    }
+}
+
+func show_board(sb_board: [int; 9], sb_player_symbol: string, sb_ai_symbol: string) {
+    let sb_c0 = cell_display(&sb_board, 0, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c1 = cell_display(&sb_board, 1, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c2 = cell_display(&sb_board, 2, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c3 = cell_display(&sb_board, 3, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c4 = cell_display(&sb_board, 4, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c5 = cell_display(&sb_board, 5, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c6 = cell_display(&sb_board, 6, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c7 = cell_display(&sb_board, 7, &sb_player_symbol, &sb_ai_symbol);
+    let sb_c8 = cell_display(&sb_board, 8, &sb_player_symbol, &sb_ai_symbol);
+
+    println("");
+    println(" ${sb_c0} | ${sb_c1} | ${sb_c2}");
+    println("---+---+---");
+    println(" ${sb_c3} | ${sb_c4} | ${sb_c5}");
+    println("---+---+---");
+    println(" ${sb_c6} | ${sb_c7} | ${sb_c8}");
+    println("");
+}
+
+func is_full(full_board: [int; 9]) -> Bool {
+    let mut full_i = 0;
+    while full_i < 9 {
+        if full_board[full_i] == 0 {
+            return false;
+        }
+        full_i = full_i + 1;
+    }
+    return true;
+}
+
+func check_winner(cw_board: [int; 9]) -> int {
+    if cw_board[0] != 0 && cw_board[0] == cw_board[1] && cw_board[1] == cw_board[2] {
+        return cw_board[0];
+    }
+    if cw_board[3] != 0 && cw_board[3] == cw_board[4] && cw_board[4] == cw_board[5] {
+        return cw_board[3];
+    }
+    if cw_board[6] != 0 && cw_board[6] == cw_board[7] && cw_board[7] == cw_board[8] {
+        return cw_board[6];
+    }
+    if cw_board[0] != 0 && cw_board[0] == cw_board[3] && cw_board[3] == cw_board[6] {
+        return cw_board[0];
+    }
+    if cw_board[1] != 0 && cw_board[1] == cw_board[4] && cw_board[4] == cw_board[7] {
+        return cw_board[1];
+    }
+    if cw_board[2] != 0 && cw_board[2] == cw_board[5] && cw_board[5] == cw_board[8] {
+        return cw_board[2];
+    }
+    if cw_board[0] != 0 && cw_board[0] == cw_board[4] && cw_board[4] == cw_board[8] {
+        return cw_board[0];
+    }
+    if cw_board[2] != 0 && cw_board[2] == cw_board[4] && cw_board[4] == cw_board[6] {
+        return cw_board[2];
+    }
+
+    return 0;
+}
+
+func read_player_move(rpm_board: [int; 9]) -> int {
+    let mut rpm_chosen = -1;
+    let mut rpm_valid = false;
+
+    while !rpm_valid {
+        print("Choose a cell (1-9): ");
+        let rpm_input = io::input();
+        let rpm_parsed = string::parse_int(rpm_input);
+        let rpm_value = core::unwrap_or(rpm_parsed, -1);
+        let rpm_idx = rpm_value - 1;
+
+        if rpm_idx >= 0 && rpm_idx < 9 {
+            if rpm_board[rpm_idx] == 0 {
+                rpm_chosen = rpm_idx;
+                rpm_valid = true;
+            } else {
+                println("Cell already taken. Pick another.");
+            }
+        } else {
+            println("Invalid input. Enter a number from 1 to 9.");
+        }
+    }
+
+    return rpm_chosen;
+}
+
+func find_winning_move(fw_board: [int; 9], fw_target: int) -> int {
+    let mut fw_i = 0;
+    while fw_i < 9 {
+        if fw_board[fw_i] == 0 {
+            let mut fw_test = clone_board(&fw_board);
+            fw_test[fw_i] = fw_target;
+            if check_winner(&fw_test) == fw_target {
+                return fw_i;
+            }
+        }
+        fw_i = fw_i + 1;
+    }
+    return -1;
+}
+
+func count_winning_moves(cwm_board: [int; 9], cwm_target: int) -> int {
+    let mut cwm_count = 0;
+    let mut cwm_i = 0;
+    while cwm_i < 9 {
+        if cwm_board[cwm_i] == 0 {
+            let mut cwm_test = clone_board(&cwm_board);
+            cwm_test[cwm_i] = cwm_target;
+            if check_winner(&cwm_test) == cwm_target {
+                cwm_count = cwm_count + 1;
+            }
+        }
+        cwm_i = cwm_i + 1;
+    }
+    return cwm_count;
+}
+
+func find_fork_move(ff_board: [int; 9], ff_target: int) -> int {
+    let mut ff_i = 0;
+    while ff_i < 9 {
+        if ff_board[ff_i] == 0 {
+            let mut ff_test = clone_board(&ff_board);
+            ff_test[ff_i] = ff_target;
+            let ff_wins = count_winning_moves(&ff_test, ff_target);
+            if ff_wins >= 2 {
+                return ff_i;
+            }
+        }
+        ff_i = ff_i + 1;
+    }
+    return -1;
+}
+
+func find_forcing_move(fm_board: [int; 9], fm_ai: int) -> int {
+    let mut fm_i = 0;
+    while fm_i < 9 {
+        if fm_board[fm_i] == 0 {
+            let mut fm_test = clone_board(&fm_board);
+            fm_test[fm_i] = fm_ai;
+            if find_winning_move(&fm_test, fm_ai) != -1 {
+                return fm_i;
+            }
+        }
+        fm_i = fm_i + 1;
+    }
+    return -1;
+}
+
+func find_block_fork_move(bf_board: [int; 9], bf_player: int, bf_ai: int) -> int {
+    let mut bf_i = 0;
+    let mut bf_count = 0;
+    let mut bf_move = -1;
+
+    while bf_i < 9 {
+        if bf_board[bf_i] == 0 {
+            let mut bf_test = clone_board(&bf_board);
+            bf_test[bf_i] = bf_player;
+            let bf_wins = count_winning_moves(&bf_test, bf_player);
+            if bf_wins >= 2 {
+                bf_count = bf_count + 1;
+                if bf_move == -1 {
+                    bf_move = bf_i;
+                }
+            }
+        }
+        bf_i = bf_i + 1;
+    }
+
+    if bf_count == 1 {
+        return bf_move;
+    }
+
+    if bf_count > 1 {
+        let bf_force = find_forcing_move(&bf_board, bf_ai);
+        if bf_force != -1 {
+            return bf_force;
+        }
+        if bf_board[4] == 0 {
+            return 4;
+        }
+        let bf_side = find_empty_side(&bf_board);
+        if bf_side != -1 {
+            return bf_side;
+        }
+    }
+
+    return -1;
+}
+
+func find_opposite_corner(oc_board: [int; 9], oc_player: int) -> int {
+    if oc_board[0] == oc_player && oc_board[8] == 0 {
+        return 8;
+    }
+    if oc_board[8] == oc_player && oc_board[0] == 0 {
+        return 0;
+    }
+    if oc_board[2] == oc_player && oc_board[6] == 0 {
+        return 6;
+    }
+    if oc_board[6] == oc_player && oc_board[2] == 0 {
+        return 2;
+    }
+    return -1;
+}
+
+func find_empty_corner(ec_board: [int; 9]) -> int {
+    if ec_board[0] == 0 {
+        return 0;
+    }
+    if ec_board[2] == 0 {
+        return 2;
+    }
+    if ec_board[6] == 0 {
+        return 6;
+    }
+    if ec_board[8] == 0 {
+        return 8;
+    }
+    return -1;
+}
+
+func find_empty_side(es_board: [int; 9]) -> int {
+    if es_board[1] == 0 {
+        return 1;
+    }
+    if es_board[3] == 0 {
+        return 3;
+    }
+    if es_board[5] == 0 {
+        return 5;
+    }
+    if es_board[7] == 0 {
+        return 7;
+    }
+    return -1;
+}
+
+func random_move(rm_board: [int; 9]) -> int {
+    let mut rm_idx = math::random(0, 8);
+    while rm_board[rm_idx] != 0 {
+        rm_idx = math::random(0, 8);
+    }
+    return rm_idx;
+}
+
+func hard_move(hm_board: [int; 9], hm_player: int, hm_ai: int) -> int {
+    let hm_win = find_winning_move(&hm_board, hm_ai);
+    if hm_win != -1 {
+        return hm_win;
+    }
+
+    let hm_block = find_winning_move(&hm_board, hm_player);
+    if hm_block != -1 {
+        return hm_block;
+    }
+
+    let hm_fork = find_fork_move(&hm_board, hm_ai);
+    if hm_fork != -1 {
+        return hm_fork;
+    }
+
+    let hm_block_fork = find_block_fork_move(&hm_board, hm_player, hm_ai);
+    if hm_block_fork != -1 {
+        return hm_block_fork;
+    }
+
+    if hm_board[4] == 0 {
+        return 4;
+    }
+
+    let hm_opposite = find_opposite_corner(&hm_board, hm_player);
+    if hm_opposite != -1 {
+        return hm_opposite;
+    }
+
+    let hm_corner = find_empty_corner(&hm_board);
+    if hm_corner != -1 {
+        return hm_corner;
+    }
+
+    let hm_side = find_empty_side(&hm_board);
+    if hm_side != -1 {
+        return hm_side;
+    }
+
+    return random_move(&hm_board);
+}
+
+func choose_ai_move(ca_board: [int; 9], ca_difficulty: int, ca_player: int, ca_ai: int) -> int {
+    if ca_difficulty == 1 {
+        return random_move(&ca_board);
+    } else if ca_difficulty == 2 {
+        let ca_win = find_winning_move(&ca_board, ca_ai);
+        if ca_win != -1 {
+            return ca_win;
+        }
+        let ca_block = find_winning_move(&ca_board, ca_player);
+        if ca_block != -1 {
+            return ca_block;
+        }
+        if ca_board[4] == 0 {
+            return 4;
+        }
+        let ca_corner = find_empty_corner(&ca_board);
+        if ca_corner != -1 {
+            return ca_corner;
+        }
+        return random_move(&ca_board);
+    } else {
+        return hard_move(&ca_board, ca_player, ca_ai);
+    }
+}
+
+func choose_symbol() -> string {
+    let mut cs_symbol = "X";
+    let mut cs_done = false;
+
+    println("");
+    while !cs_done {
+        print("Choose your symbol (X/O): ");
+        let cs_input = io::input();
+        let cs_upper = string::to_upper(cs_input);
+
+        if cs_upper == "X" {
+            cs_symbol = "X";
+            cs_done = true;
+        } else if cs_upper == "O" {
+            cs_symbol = "O";
+            cs_done = true;
+        } else {
+            println("Please type X or O.");
+        }
+    }
+
+    return cs_symbol;
+}
+
+func choose_difficulty() -> int {
+    println("");
+    println("Select difficulty:");
+    println("  1) Easy   - Random moves");
+    println("  2) Medium - Blocks and basic tactics");
+    println("  3) Hard   - Optimal tactics");
+
+    let mut cd_choice = 3;
+    let mut cd_valid = false;
+
+    while !cd_valid {
+        print("Difficulty (1-3) [default 3]: ");
+        let cd_input = io::input();
+        let cd_parsed = string::parse_int(cd_input);
+        let cd_value = core::unwrap_or(cd_parsed, 3);
+
+        if cd_value >= 1 && cd_value <= 3 {
+            cd_choice = cd_value;
+            cd_valid = true;
+        } else {
+            println("Please pick 1, 2, or 3.");
+        }
+    }
+
+    return cd_choice;
+}
+
+func choose_start() -> int {
+    println("");
+    println("Who starts?");
+    println("  1) You");
+    println("  2) AI");
+    println("  3) Random");
+
+    let mut st_choice = 1;
+    let mut st_valid = false;
+
+    while !st_valid {
+        print("Start choice (1-3) [default 1]: ");
+        let st_input = io::input();
+        let st_parsed = string::parse_int(st_input);
+        let st_value = core::unwrap_or(st_parsed, 1);
+
+        if st_value >= 1 && st_value <= 3 {
+            st_choice = st_value;
+            st_valid = true;
+        } else {
+            println("Please pick 1, 2, or 3.");
+        }
+    }
+
+    return st_choice;
+}
+
+func ask_yes_no(yn_prompt: string) -> Bool {
+    let mut yn_answer = false;
+    let mut yn_done = false;
+
+    while !yn_done {
+        print(yn_prompt);
+        let yn_input = io::input();
+        let yn_lower = string::to_lower(yn_input);
+
+        if yn_lower == "y" || yn_lower == "yes" {
+            yn_answer = true;
+            yn_done = true;
+        } else if yn_lower == "n" || yn_lower == "no" {
+            yn_answer = false;
+            yn_done = true;
+        } else {
+            println("Please type y or n.");
+        }
+    }
+
+    return yn_answer;
+}
+
+func main() {
+    println("<------------------------------------------>");
+    println("              TIC-TAC-TOE GAME              ");
+    println("<------------------------------------------->");
+    println("");
+
+    let mut m_total_wins = 0;
+    let mut m_total_losses = 0;
+    let mut m_total_ties = 0;
+
+    let mut m_keep_playing = true;
+    let mut m_configured = false;
+
+    let mut m_player_symbol = "X";
+    let mut m_ai_symbol = "O";
+    let mut m_difficulty = 3;
+    let mut m_start_mode = 1;
+    let mut m_hints_enabled = false;
+
+    while m_keep_playing {
+        if !m_configured {
+            m_player_symbol = choose_symbol();
+            if m_player_symbol == "O" {
+                m_ai_symbol = "X";
+            } else {
+                m_ai_symbol = "O";
+            }
+            m_difficulty = choose_difficulty();
+            m_start_mode = choose_start();
+            m_hints_enabled = ask_yes_no("Enable hints? (y/n): ");
+            m_configured = true;
+        }
+
+        let mut m_board = new_board();
+        let mut m_winner = 0;
+        let mut m_game_over = false;
+
+        let mut m_player_turn = true;
+        if m_start_mode == 2 {
+            m_player_turn = false;
+        } else if m_start_mode == 3 {
+            let m_roll = math::random(1, 2);
+            if m_roll == 2 {
+                m_player_turn = false;
+            } else {
+                m_player_turn = true;
+            }
+        }
+
+        println("");
+        println("Game start! You are '${m_player_symbol}' and AI is '${m_ai_symbol}'.");
+
+        while !m_game_over {
+            show_board(&m_board, &m_player_symbol, &m_ai_symbol);
+
+            if m_player_turn {
+                if m_hints_enabled {
+                    let m_hint = hard_move(&m_board, 1, 2);
+                    if m_hint != -1 {
+                        let m_hint_cell = m_hint + 1;
+                        println("Hint: Best move is cell ${m_hint_cell}.");
+                    }
+                }
+
+                let m_player_move = read_player_move(&m_board);
+                m_board[m_player_move] = 1;
+            } else {
+                println("AI is thinking...");
+                time::sleep(200);
+                let m_ai_move = choose_ai_move(&m_board, m_difficulty, 1, 2);
+                m_board[m_ai_move] = 2;
+                let m_display_move = m_ai_move + 1;
+                println("AI chose cell ${m_display_move}.");
+            }
+
+            m_winner = check_winner(&m_board);
+            if m_winner != 0 {
+                m_game_over = true;
+            } else if is_full(&m_board) {
+                m_game_over = true;
+                m_winner = 0;
+            } else {
+                m_player_turn = !m_player_turn;
+            }
+        }
+
+        show_board(&m_board, &m_player_symbol, &m_ai_symbol);
+        println("");
+
+        if m_winner == 1 {
+            m_total_wins = m_total_wins + 1;
+            println("You win!");
+        } else if m_winner == 2 {
+            m_total_losses = m_total_losses + 1;
+            println("AI wins!");
+        } else {
+            m_total_ties = m_total_ties + 1;
+            println("It's a tie.");
+        }
+
+        println("Scoreboard: You ${m_total_wins} - AI ${m_total_losses} (Ties ${m_total_ties})");
+        println("");
+
+        m_keep_playing = ask_yes_no("Play again? (y/n): ");
+        if m_keep_playing {
+            let m_change = ask_yes_no("Change settings? (y/n): ");
+            if m_change {
+                m_configured = false;
+            }
+        }
+    }
+
+    println("");
+    println("Thanks!");
+}
